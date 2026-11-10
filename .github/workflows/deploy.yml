@@ -28,6 +28,6 @@ jobs:
           username: ${{ secrets.LIGHTSAIL_USER }}
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
           source: "build/web/*"
-          target: "/var/www/trinetra_command_center"
+          target: "/home/ubuntu/trinetra_command_center"
           strip_components: 2
           rm: true
