@@ -1,0 +1,33 @@
+name: Build WASM and Deploy to Lightsail
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.10'
+          channel: 'stable'
+
+      - name: Build Flutter Web with WASM
+        run: flutter build web --release --wasm
+
+      - name: Deploy to Lightsail via SCP
+        uses: appleboy/scp-action@master
+        with:
+          host: ${{ secrets.LIGHTSAIL_HOST }}
+          username: ${{ secrets.LIGHTSAIL_USER }}
+          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          source: "build/web/*"
+          target: "/var/www/trinetra_command_center"
+          strip_components: 2
+          rm: true
