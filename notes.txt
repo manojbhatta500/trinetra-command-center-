@@ -1,0 +1,15 @@
+# 1. Switch to your dev branch to code
+git checkout dev
+
+# 2. Make changes, commit, and push freely without triggering a deploy
+git add .
+git commit -m "WIP: adding new UI component"
+git push origin dev
+
+# 3. Ready to deploy live? Merge dev into main and push!
+git checkout main
+git merge dev
+git push origin main
+
+# 4. Switch back to dev to keep coding
+git checkout dev
