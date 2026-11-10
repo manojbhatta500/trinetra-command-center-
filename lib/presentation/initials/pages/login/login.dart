@@ -1,6 +1,7 @@
 import 'dart:ui' show PointMode;
 
 import 'package:flutter/material.dart';
+import 'package:trinetra_command_center/presentation/initials/pages/dashboard/screens/dashboard.dart';
 import 'package:trinetra_command_center/utils/theme.dart';
 
 // Suggested location:
@@ -74,39 +75,11 @@ class _LoginPageState extends State<LoginPage>
   }
 
   Future<void> _signIn() async {
-    FocusScope.of(context).unfocus();
-
-    final email = _email.text.trim();
-    final password = _password.text;
-    final emailOk = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
-
-    setState(() {
-      _serverError = null;
-      _emailError = emailOk ? null : 'Enter a valid email address.';
-      _passwordError = password.isEmpty ? 'Enter your password.' : null;
-    });
-    if (!emailOk || password.isEmpty) return;
-
-    setState(() => _loading = true);
-
-    // TODO: replace with the real authentication call. When the backend
-    // rejects the credentials, set _serverError to show the banner.
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    if (!mounted) return;
-
-    setState(() => _loading = false);
-    _notify('Sign-in will be connected to the Jashaling backend next.');
-  }
-
-  void _notify(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+   
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const DashboardPage()),
+    );
   }
 
   @override
@@ -318,14 +291,7 @@ class _LoginPageState extends State<LoginPage>
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: _TextLink(
-                      label: 'Forgot password?',
-                      onPressed: () =>
-                          _notify('Password reset is not available yet.'),
-                    ),
-                  ),
+                
                   const SizedBox(height: 14),
                   _PrimaryButton(
                     label: 'Sign in',
@@ -348,12 +314,7 @@ class _LoginPageState extends State<LoginPage>
                             fontSize: 12,
                           ),
                         ),
-                        _TextLink(
-                          label: 'Request an invitation',
-                          onPressed: () => _notify(
-                            'Invitations are not open yet. Check back soon.',
-                          ),
-                        ),
+                       
                       ],
                     ),
                   ),
