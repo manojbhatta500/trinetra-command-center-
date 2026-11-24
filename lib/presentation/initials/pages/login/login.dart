@@ -1,6 +1,8 @@
 import 'dart:ui' show PointMode;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:trinetra_command_center/blocs/auth/auth_cubit.dart';
 import 'package:trinetra_command_center/presentation/initials/pages/dashboard/screens/dashboard.dart';
 import 'package:trinetra_command_center/utils/theme.dart';
 
@@ -18,8 +20,7 @@ const Color _amber = Color(0xFFE8A33D);
 const Color _errorText = Color(0xFFB4532A);
 
 /// Version-safe replacement for the deprecated `withOpacity`.
-Color _a(Color c, double o) =>
-    c.withAlpha((o.clamp(0.0, 1.0) * 255).round());
+Color _a(Color c, double o) => c.withAlpha((o.clamp(0.0, 1.0) * 255).round());
 
 // ---------------------------------------------------------------------------
 // Page
@@ -39,10 +40,8 @@ class _LoginPageState extends State<LoginPage>
   final _password = TextEditingController();
 
   bool _obscure = true;
-  bool _loading = false;
   String? _emailError;
   String? _passwordError;
-  String? _serverError;
 
   @override
   void initState() {
@@ -74,82 +73,106 @@ class _LoginPageState extends State<LoginPage>
     super.dispose();
   }
 
-  Future<void> _signIn() async {
-   
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const DashboardPage()),
-    );
+  void _signIn() {
+    final email = _email.text.trim();
+    final pass = _password.text;
+
+    setState(() {
+      _emailError = email.isEmpty ? 'Enter your email' : null;
+      _passwordError = pass.isEmpty ? 'Enter your password' : null;
+    });
+    if (_emailError != null || _passwordError != null) return;
+
+    final cubit = context.read<AuthCubit>();
+    if (cubit.state is AuthLoading)
+      return; // blocks double submit via Enter key
+
+    cubit.emailLogin(email, pass);
   }
 
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
 
-    return Scaffold(
-      backgroundColor: AppColors.glacier,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth < _kMinWidth) {
-            return _WidthNotice(width: constraints.maxWidth);
-          }
+    return BlocConsumer<AuthCubit, AuthState>(
+      listener: (context, state) {
+        if (state is AuthSuccess) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const DashboardPage()),
+        );
+      }
+      },
+      builder: (context, state) {
+      final loading = state is AuthLoading;
+      final serverError = state is AuthError ? state.message : null;
+        return Scaffold(
+          backgroundColor: AppColors.glacier,
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < _kMinWidth) {
+                return _WidthNotice(width: constraints.maxWidth);
+              }
 
-          return Stack(
-            children: [
-              const Positioned.fill(
-                child: RepaintBoundary(
-                  child: CustomPaint(painter: _BackdropPainter()),
-                ),
-              ),
-              Positioned.fill(
-                child: RepaintBoundary(
-                  child: CustomPaint(painter: _NetworkBackdropPainter(_clock)),
-                ),
-              ),
-              SafeArea(
-                child: CustomScrollView(
-                  slivers: [
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Column(
-                        children: [
-                          _buildHeader(),
-                          Expanded(
-                            child: Center(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 24,
-                                  vertical: 12,
-                                ),
-                                child: TweenAnimationBuilder<double>(
-                                  tween: Tween(begin: 0, end: 1),
-                                  duration: reduceMotion
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 450),
-                                  curve: Curves.easeOutCubic,
-                                  builder: (context, v, child) => Opacity(
-                                    opacity: v,
-                                    child: Transform.translate(
-                                      offset: Offset(0, (1 - v) * 12),
-                                      child: child,
-                                    ),
-                                  ),
-                                  child: _buildCardAndFooter(),
-                                ),
-                              ),
-                            ),
-                          ),
-                          _buildBottomBar(),
-                        ],
+              return Stack(
+                children: [
+                  const Positioned.fill(
+                    child: RepaintBoundary(
+                      child: CustomPaint(painter: _BackdropPainter()),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _NetworkBackdropPainter(_clock),
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+                  ),
+                  SafeArea(
+                    child: CustomScrollView(
+                      slivers: [
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Column(
+                            children: [
+                              _buildHeader(),
+                              Expanded(
+                                child: Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 24,
+                                      vertical: 12,
+                                    ),
+                                    child: TweenAnimationBuilder<double>(
+                                      tween: Tween(begin: 0, end: 1),
+                                      duration: reduceMotion
+                                          ? Duration.zero
+                                          : const Duration(milliseconds: 450),
+                                      curve: Curves.easeOutCubic,
+                                      builder: (context, v, child) => Opacity(
+                                        opacity: v,
+                                        child: Transform.translate(
+                                          offset: Offset(0, (1 - v) * 12),
+                                          child: child,
+                                        ),
+                                      ),
+child: _buildCardAndFooter(loading, serverError),                                    ),
+                                  ),
+                                ),
+                              ),
+                              _buildBottomBar(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        );
+      },
     );
   }
 
@@ -198,7 +221,7 @@ class _LoginPageState extends State<LoginPage>
     );
   }
 
-  Widget _buildCardAndFooter() {
+  Widget _buildCardAndFooter(bool loading, String? serverError) {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 440),
       child: Column(
@@ -251,16 +274,16 @@ class _LoginPageState extends State<LoginPage>
                       height: 1.5,
                     ),
                   ),
-                  if (_serverError != null) ...[
+                  if (serverError != null) ...[
                     const SizedBox(height: 18),
-                    _ErrorBanner(message: _serverError!),
+                    _ErrorBanner(message: serverError!),
                   ],
                   const SizedBox(height: 24),
                   _LabeledField(
                     label: 'Email',
                     hint: 'you@organisation.com',
                     controller: _email,
-                    enabled: !_loading,
+                    enabled: !loading,
                     errorText: _emailError,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
@@ -271,7 +294,7 @@ class _LoginPageState extends State<LoginPage>
                     label: 'Password',
                     hint: 'Enter your password',
                     controller: _password,
-                    enabled: !_loading,
+                    enabled: !loading,
                     errorText: _passwordError,
                     obscure: _obscure,
                     textInputAction: TextInputAction.done,
@@ -291,12 +314,12 @@ class _LoginPageState extends State<LoginPage>
                     ),
                   ),
                   const SizedBox(height: 6),
-                
+
                   const SizedBox(height: 14),
                   _PrimaryButton(
                     label: 'Sign in',
                     loadingLabel: 'Signing in...',
-                    loading: _loading,
+                    loading: loading,
                     onPressed: _signIn,
                   ),
                   const SizedBox(height: 22),
@@ -314,7 +337,6 @@ class _LoginPageState extends State<LoginPage>
                             fontSize: 12,
                           ),
                         ),
-                       
                       ],
                     ),
                   ),
@@ -396,9 +418,9 @@ class _LabeledField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: color, width: width),
-        );
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: color, width: width),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -431,8 +453,10 @@ class _LabeledField extends StatelessWidget {
             filled: true,
             fillColor: enabled ? AppColors.white : _a(_line, 0.12),
             isDense: true,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 15,
+            ),
             suffixIcon: suffix,
             errorText: errorText,
             errorStyle: const TextStyle(color: _errorText, fontSize: 11),
@@ -576,8 +600,9 @@ class _PrimaryButtonState extends State<_PrimaryButton> {
                     height: 15,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(AppColors.white),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        AppColors.white,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -671,8 +696,9 @@ class _WidthNotice extends StatelessWidget {
                     value: ratio,
                     minHeight: 6,
                     backgroundColor: _a(_line, 0.25),
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(AppColors.deepBlue),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      AppColors.deepBlue,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -769,8 +795,16 @@ class _NetworkBackdropPainter extends CustomPainter {
   ];
 
   static const _edges = <List<int>>[
-    [0, 1], [1, 2], [2, 3], [1, 4], [4, 2],
-    [5, 6], [6, 7], [7, 8], [7, 9], [6, 8],
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [1, 4],
+    [4, 2],
+    [5, 6],
+    [6, 7],
+    [7, 8],
+    [7, 9],
+    [6, 8],
   ];
 
   @override
