@@ -1,5 +1,9 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shimmer/shimmer.dart';
+import 'package:trinetra_command_center/blocs/my_cred/my_cred_cubit.dart';
+import 'package:trinetra_command_center/utils/storage_manager.dart' show StorageManager;
 import 'package:trinetra_command_center/utils/theme.dart';
 
 import 'dashboard_home_page.dart';
@@ -31,7 +35,32 @@ class _DashboardPageState extends State<DashboardPage> {
     EnergyPage(),
     SmartBoxPage(),
   ];
+bool hasToken = false;
+late final MyCredCubit _myCredCubit;
 
+@override
+void initState() {
+  super.initState();
+  _myCredCubit = MyCredCubit();
+  _checkTokenAndLoadCred();
+}
+
+Future<void> _checkTokenAndLoadCred() async {
+  final token = await StorageManager.get(StorageManager.tokenKey);
+  final validToken = token != null && token.isNotEmpty;
+  if (!mounted) return;
+  setState(() => hasToken = validToken);
+
+  if (validToken) {
+    await _myCredCubit.get_my_cred(token);
+  }
+}
+
+@override
+void dispose() {
+  _myCredCubit.close();
+  super.dispose();
+}
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -239,31 +268,26 @@ class _DashboardPageState extends State<DashboardPage> {
                         ),
                         const Spacer(),
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withAlpha(190),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.white),
-                          ),
-                          child: const Row(
+                         
+                          child:  Row(
                             children: [
                               CircleAvatar(
                                 radius: 3,
                                 backgroundColor: Color(0xFFE8A33D),
                               ),
                               SizedBox(width: 7),
-                              Text(
-                                'DEMO MODE',
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFF6F8795),
-                                  letterSpacing: 1,
-                                ),
-                              ),
+
+                             _buildTokenStatusBadge()
+
+                              // Text(
+                              //   'DEMO MODE',
+                              //   style: TextStyle(
+                              //     fontSize: 9,
+                              //     fontWeight: FontWeight.w900,
+                              //     color: Color(0xFF6F8795),
+                              //     letterSpacing: 1,
+                              //   ),
+                              // ),
                             ],
                           ),
                         ),
@@ -283,7 +307,11 @@ class _DashboardPageState extends State<DashboardPage> {
                       duration: const Duration(milliseconds: 220),
                       child: KeyedSubtree(
                         key: ValueKey(selected),
-                        child: pages[selected],
+                        // Lets pages check the logged-in user's role.
+                        child: BlocProvider.value(
+                          value: _myCredCubit,
+                          child: pages[selected],
+                        ),
                       ),
                     ),
                   ),
@@ -295,4 +323,83 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
     );
   }
-}
+
+
+Widget _buildTokenStatusBadge() {
+  return BlocBuilder<MyCredCubit, MyCredState>(
+    bloc: _myCredCubit,
+    builder: (context, state) {
+      if (state is MyCredLoading) {
+        return Shimmer.fromColors(
+          baseColor: const Color(0xFFE0ECF2),
+          highlightColor: Colors.white,
+          child: Container(
+            width: 148,
+            height: 40,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        );
+      }
+
+      if (state is MyCredSuccess) {
+        final user = state.data.user;
+        final email = user?.email ?? 'Unknown user';
+        final userType = (user?.userType ?? 'User').toUpperCase();
+
+        return Container(
+           padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withAlpha(190),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.white),
+                          ),
+          
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+             
+              Text(
+                ' $email',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.commandBlue,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: AppColors.deepBlue.withAlpha(16),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  userType,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                    color: AppColors.deepBlue,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+
+      return const SizedBox.shrink();
+    },
+  );
+}}

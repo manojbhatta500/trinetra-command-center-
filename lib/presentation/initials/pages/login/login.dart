@@ -3,6 +3,8 @@ import 'dart:ui' show PointMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:trinetra_command_center/blocs/auth/auth_cubit.dart';
+import 'package:trinetra_command_center/blocs/my_cred/my_cred_cubit.dart';
+import 'package:trinetra_command_center/models/auth/my_cred.dart';
 import 'package:trinetra_command_center/presentation/initials/pages/dashboard/screens/dashboard.dart';
 import 'package:trinetra_command_center/utils/theme.dart';
 
@@ -91,7 +93,7 @@ class _LoginPageState extends State<LoginPage>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context){
     final reduceMotion = MediaQuery.of(context).disableAnimations;
 
     return BlocConsumer<AuthCubit, AuthState>(

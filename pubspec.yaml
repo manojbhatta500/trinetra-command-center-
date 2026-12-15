@@ -39,6 +39,8 @@ dependencies:
   dartz: ^0.10.1
   bloc: ^9.2.1
   flutter_bloc: ^9.1.1
+  shared_preferences: ^2.5.5
+  shimmer: ^3.0.0
 
 dev_dependencies:
   flutter_test:

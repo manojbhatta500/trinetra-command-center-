@@ -12,7 +12,6 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> emailLogin(String email, String password) async {
     emit(AuthLoading());
     final result = await manager.emailLogin(email, password);
-
     result.fold(
       (error) => emit(AuthError(error)),
       (data) => emit(AuthSuccess(data)),

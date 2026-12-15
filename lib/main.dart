@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:trinetra_command_center/blocs/auth/auth_cubit.dart';
+import 'package:trinetra_command_center/blocs/my_cred/my_cred_cubit.dart';
 import 'package:trinetra_command_center/presentation/initials/pages/homepage/homepage.dart';
 import 'package:trinetra_command_center/utils/theme.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -29,6 +30,8 @@ class MyApp extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (context) => AuthCubit()),
+        BlocProvider(create: (context) => MyCredCubit()),
+
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,

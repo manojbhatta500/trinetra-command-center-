@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:trinetra_command_center/presentation/initials/pages/dashboard/widgets/create_node_dialouge.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:trinetra_command_center/blocs/my_cred/my_cred_cubit.dart';
+import 'package:trinetra_command_center/features/all_users/presentation/all_users_view.dart';
+import 'package:trinetra_command_center/features/invite/presentation/invite_view.dart';
+import 'package:trinetra_command_center/features/invite_cart/presentation/invite_cart_view.dart';
+import 'package:trinetra_command_center/presentation/initials/pages/login/login.dart';
+import 'package:trinetra_command_center/utils/storage_manager.dart';
 import 'package:trinetra_command_center/utils/theme.dart';
+import 'package:trinetra_command_center/utils/util.dart';
 
 // ---------------------------------------------------------------------------
 // Dashboard Home Page
@@ -9,8 +16,57 @@ import 'package:trinetra_command_center/utils/theme.dart';
 class DashboardHomePage extends StatelessWidget {
   const DashboardHomePage({super.key});
 
+  /// The backend rejected the token: forget it and start again at login.
+  Future<void> _endSession(BuildContext context) async {
+    await StorageManager.remove(StorageManager.tokenKey);
+    if (!context.mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+      (_) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final showInvites = context.select<MyCredCubit, bool>((cubit) {
+      final state = cubit.state;
+      return state is MyCredSuccess && isSuperadmin(state.data.user?.userType);
+    });
+
+    final cards = [
+      FeatureCard(
+        title: 'Invite User',
+        subtitle: 'Team Access',
+        description: 'Invite someone by email and choose their role.',
+        icon: Icons.person_add_alt_1_rounded,
+        accent: const Color(0xFF329AC5),
+        badgeText: 'Ready',
+        onTap: () => showInviteDialog(context),
+      ),
+      FeatureCard(
+        title: 'All Users',
+        subtitle: 'User Directory',
+        description: 'Browse and search every registered user.',
+        icon: Icons.group_rounded,
+        accent: const Color(0xFF239B80),
+        badgeText: 'Live',
+        onTap: () => showAllUsersDialog(context),
+      ),
+      if (showInvites)
+        FeatureCard(
+          title: 'Invites',
+          subtitle: 'Invite Tracking',
+          description: 'See who was invited and who has accepted.',
+          icon: Icons.mark_email_unread_rounded,
+          accent: const Color(0xFFE8A33D),
+          badgeText: 'Live',
+          onTap: () => showInviteCartDialog(
+            context,
+            onSessionExpired: () => _endSession(context),
+          ),
+        ),
+    ];
+
     return PagePadding(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -21,38 +77,41 @@ class DashboardHomePage extends StatelessWidget {
             subtitle: 'Manage node provisioning and real-time network telemetry.',
           ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: FeatureCard(
-                  title: 'Create Node',
-                  subtitle: 'Hardware Provisioning',
-                  description: 'Deploy a new smartbox unit to the mesh.',
-                  icon: Icons.add_box_rounded,
-                  accent: const Color(0xFF329AC5),
-                  badgeText: 'Ready',
-                                    onTap: () => showCreateNodeDialog(context), // Navigate to the heartbeat page
-
-                ),
-              ),
-              const SizedBox(width: 20),
-              Expanded(
-                child: FeatureCard(
-                  title: 'Check Heartbeat',
-                  subtitle: 'Network Diagnostics',
-                  description: 'Inspect live pings, latency, and sensor status.',
-                  icon: Icons.monitor_heart_rounded,
-                  accent: const Color(0xFF239B80),
-                  badgeText: 'Live',
-                  onTap: () => {
-
-                  }, // Navigate to the heartbeat page
-                ),
-              ),
-            ],
-          ),
+          _CardGrid(cards: cards),
         ],
       ),
+    );
+  }
+}
+
+/// Cards two per row, all the same size.
+class _CardGrid extends StatelessWidget {
+  const _CardGrid({required this.cards});
+
+  final List<Widget> cards;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var i = 0; i < cards.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 20),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: cards[i]),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: i + 1 < cards.length
+                      ? cards[i + 1]
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
