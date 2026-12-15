@@ -23,3 +23,11 @@ One entry per completed task. Append new versions at the bottom.
 - The Invites card now opens a dialog, like Invite User and All Users, instead
   of a separate page.
 - Dashboard cards are two per row, so Invites sits below Invite User.
+
+## v4 — 2026-12-15 — invite_verify and invite_accept
+- Two new features for invited users: check the invite code, then create a
+  password. Started from "Use your invite code" on the login page.
+- After the account is created the user is signed in automatically, with the
+  email the backend returned.
+- Shared: `utils/form_widgets.dart`, `utils/invite_problem.dart`, and
+  `apiErrorMessage(firstOnly: true)` for the first 422 message.

@@ -6,13 +6,15 @@ import 'package:http/http.dart' as http;
 ///
 /// FastAPI sends `{"detail": "..."}`, or for validation errors (422)
 /// `{"detail": [{"msg": "..."}, ...]}`. Falls back to the status code.
-String apiErrorMessage(http.Response response) {
+/// With [firstOnly], only the first validation error is returned.
+String apiErrorMessage(http.Response response, {bool firstOnly = false}) {
   try {
     final body = jsonDecode(response.body);
     final detail = body is Map<String, dynamic> ? body['detail'] : null;
     if (detail is String && detail.isNotEmpty) return detail;
     if (detail is List && detail.isNotEmpty) {
       return detail
+          .take(firstOnly ? 1 : detail.length)
           .map((e) => e is Map ? (e['msg'] ?? e.toString()) : e.toString())
           .join(', ');
     }

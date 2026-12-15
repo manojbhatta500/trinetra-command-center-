@@ -18,3 +18,9 @@ String createInvite = '${baseUrl}invite/'; // POST {email, user_type_id}, needs 
 
 
 String inviteCart = '${baseUrl}invite-cart/'; // GET, needs Superadmin Bearer token
+
+
+// Onboarding: public, and NO slash at the end.
+String inviteVerify = '${baseUrl}invite/verify'; // POST {email, code}
+
+String inviteAccept = '${baseUrl}invite/accept'; // POST {email, code, password}

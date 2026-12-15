@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:trinetra_command_center/utils/invite_problem.dart';
 import 'package:trinetra_command_center/utils/util.dart';
 
 void main() {
@@ -15,6 +16,19 @@ void main() {
       apiErrorMessage(http.Response('<html>', 502)),
       'Request failed (502)',
     );
+  });
+
+  test('inviteProblemOf recognises every documented error', () {
+    const expected = {
+      'invalid invite code': InviteProblem.wrongCode,
+      'no pending invite for this mail': InviteProblem.noPendingInvite,
+      'invite code has expired, ask for a new invite': InviteProblem.expired,
+      'A user with this email already exists': InviteProblem.accountExists,
+      'password cannot be only spaces': InviteProblem.other,
+    };
+    expected.forEach((detail, problem) {
+      expect(inviteProblemOf(detail), problem, reason: detail);
+    });
   });
 
   test('parseUtcDate treats dates without a zone as UTC', () {

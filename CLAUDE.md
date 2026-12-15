@@ -26,10 +26,14 @@ lib/
 │   ├── api.dart                  #   all endpoint URLs (baseUrl + paths)
 │   ├── storage_manager.dart      #   token storage (SharedPreferences)
 │   ├── theme.dart                #   AppColors
+│   ├── form_widgets.dart         #   shared form pieces for dialogs
+│   ├── invite_problem.dart       #   invite error text -> what to do next
 │   └── util.dart                 #   small shared helpers
 ├── features/                     # NEW: one folder per feature
 │   ├── invite/                   #   invite user (dashboard card 1)
 │   ├── invite_cart/              #   list of all invites (card 3, Superadmin only)
+│   ├── invite_verify/            #   onboarding step 1: check the invite code
+│   ├── invite_accept/            #   onboarding step 2: create the password
 │   └── all_users/                #   ← first feature (dashboard card 2)
 │       ├── bloc/
 │       │   ├── all_users_cubit.dart
@@ -244,6 +248,11 @@ Rules:
   search, status filter, pull to refresh. Its dashboard card only shows when `GET /user/me` returns
   `user_type` "Superadmin".
 
+- `invite_verify` + `invite_accept` — onboarding for invited users. The two
+  features don't know each other; `login/widgets/invite_onboarding_dialog.dart`
+  connects them. Opened from "Use your invite code" on the login page, and
+  signs the user in when the account is created.
+
 Simple features like these open as a **dialog** from a dashboard card
 (`show<Feature>Dialog`), not as a separate page. Cards are two per row.
 
@@ -254,8 +263,14 @@ Simple features like these open as a **dialog** from a dashboard card
 - `GET  /all-users/`   (token) → {count, data: [{id, email, user_type_id, user_type, created_at}]}
 - `POST /invite/`      (Superadmin token) {email, user_type_id} → one invite per email, 400 if one is still pending
 - `GET  /invite-cart/` (Superadmin token) → {count, data: [{id, email, user_type_id, user_type, invited_by_id, invited_by_email, is_used, is_expired, expires_at, created_at}]}
+- `POST /invite/verify` (no token, NO slash at the end) {email, code} → {email, user_type}; creates nothing
+- `POST /invite/accept` (no token, NO slash at the end) {email, code, password} → {user: {id, email, user_type_id}}; creates the account
 
 Shared rules for these:
+- Invite code: 8 letters and numbers, case sensitive. Password: 8 characters to
+  72 bytes, never trimmed.
+- Login is case sensitive for email: after accept, log in with `user.email`
+  from the response, not with what the user typed.
 - Dates are UTC without a `Z`: parse with `parseUtcDate()` (`utils/util.dart`)
   and call `.toLocal()` only for display.
 - Check roles by name with `isSuperadmin()` (`utils/util.dart`), never by id.

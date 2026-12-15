@@ -6,6 +6,7 @@ import 'package:trinetra_command_center/blocs/auth/auth_cubit.dart';
 import 'package:trinetra_command_center/blocs/my_cred/my_cred_cubit.dart';
 import 'package:trinetra_command_center/models/auth/my_cred.dart';
 import 'package:trinetra_command_center/presentation/initials/pages/dashboard/screens/dashboard.dart';
+import 'package:trinetra_command_center/presentation/initials/pages/login/widgets/invite_onboarding_dialog.dart';
 import 'package:trinetra_command_center/utils/theme.dart';
 
 // Suggested location:
@@ -90,6 +91,16 @@ class _LoginPageState extends State<LoginPage>
       return; // blocks double submit via Enter key
 
     cubit.emailLogin(email, pass);
+  }
+
+  /// Invited user: check the code, create the account, then sign in.
+  Future<void> _useInviteCode() async {
+    final result = await showInviteOnboardingDialog(context);
+    if (!mounted || result == null) return;
+
+    _email.text = result.email;
+    _password.text = result.password ?? '';
+    if (result.password != null) _signIn();
   }
 
   @override
@@ -339,6 +350,10 @@ child: _buildCardAndFooter(loading, serverError),                               
                             fontSize: 12,
                           ),
                         ),
+                        _TextLink(
+                          label: 'Use your invite code',
+                          onPressed: loading ? null : _useInviteCode,
+                        ),
                       ],
                     ),
                   ),
@@ -479,7 +494,7 @@ class _TextLink extends StatelessWidget {
   const _TextLink({required this.label, required this.onPressed});
 
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
