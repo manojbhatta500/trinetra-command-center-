@@ -271,6 +271,14 @@ when asked, migrate one at a time and update every import.
 `lib/presentation/initials/pages/filler.dart` is commented-out scratch code —
 ignore it.
 
+## Growth tracker
+When the user says "update growth tracker", run
+`dart run tool/growth_tracker.dart` and tell them the new totals. It rewrites
+`GROWTH_TRACKER.md` from git history and counts committed code only; if it
+notes uncommitted changes, say so. Never edit `GROWTH_TRACKER.md` by hand.
+It tracks this Flutter app only, never the backend (separate project). Keep
+the file minimal: icons, short tables, no paragraphs.
+
 ## 8. Checklist for every new feature
 1. Ask the user: endpoint path + method, sample response JSON, which screen
    it goes on.
